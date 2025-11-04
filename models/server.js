@@ -1,6 +1,8 @@
 // models/server.js
 const express = require('express');
 const usuarioRoutes = require('../routes/usuarioRoutes');
+const authRoutes = require('../routes/authRoutes');
+const verifyToken = require('../middlewares/verifyToken');
 const swaggerJsDoc = require('swagger-jsdoc');
 const swaggerUi = require('swagger-ui-express');
 
@@ -25,54 +27,29 @@ class Server {
         info: {
           title: 'API de Usuarios',
           version: '1.0.0',
-          description: 'Documentación del API de usuarios con Express, Sequelize y Swagger',
+          description: 'API de usuarios con JWT RSA, Express, Sequelize y Swagger',
         },
         servers: [
-          {
-            url: 'http://localhost:8085',
-          },
+          { url: 'http://localhost:8085' },
         ],
         components: {
           schemas: {
             Usuario: {
               type: 'object',
               properties: {
-                id: {
-                  type: 'integer',
-                  example: 1,
-                },
-                nombre: {
-                  type: 'string',
-                  example: 'Andrés',
-                },
-                email: {
-                  type: 'string',
-                  format: 'email',
-                  example: 'andres@example.com',
-                },
-                pass: {
-                  type: 'string',
-                  example: 'secreto123',
-                },
+                id: { type: 'integer', example: 1 },
+                nombre: { type: 'string', example: 'Andrés' },
+                email: { type: 'string', example: 'andres@example.com' },
+                pass: { type: 'string', example: 'secreto123' },
               },
             },
             UsuarioInput: {
               type: 'object',
               required: ['nombre', 'email', 'pass'],
               properties: {
-                nombre: {
-                  type: 'string',
-                  example: 'Andrés',
-                },
-                email: {
-                  type: 'string',
-                  format: 'email',
-                  example: 'andres@example.com',
-                },
-                pass: {
-                  type: 'string',
-                  example: 'secreto123',
-                },
+                nombre: { type: 'string', example: 'Andrés' },
+                email: { type: 'string', example: 'andres@example.com' },
+                pass: { type: 'string', example: 'secreto123' },
               },
             },
           },
@@ -82,12 +59,15 @@ class Server {
     };
 
     const swaggerSpec = swaggerJsDoc(swaggerOptions);
-
     this.app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   }
 
   routes() {
-    this.app.use('/api', usuarioRoutes); // /api/usuarios
+    // Ruta pública para login
+    this.app.use('/', authRoutes);      
+
+    // Rutas protegidas de usuarios
+    this.app.use('/api', verifyToken, usuarioRoutes); 
   }
 
   listen() {
